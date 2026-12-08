@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <title>Retorno de Autorização — AUXILIAR MARKETPLACE</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --border: #334155;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+    p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--accent);
+    }
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--warn);
+    }
+    .badge.err {
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--err);
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #052e16;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .btn-sec {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-left: 8px;
+    }
+    .box {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+      display: none;
+    }
+    .hidden {
+      display: none;
+    }
+    .foot {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span id="badge" class="badge">AUXILIAR MARKETPLACE</span>
+    <h1 id="titulo">Redirecionando para o aplicativo local…</h1>
+    <p id="msg">Aguarde um instante enquanto concluímos a autorização com segurança no seu computador.</p>
+
+    <div id="acoes" class="hidden">
+      <a id="btn-abrir" class="btn" href="#">Abrir no aplicativo local</a>
+      <button id="btn-copiar" class="btn btn-sec hidden" type="button">Copiar código</button>
+    </div>
+
+    <div id="codigo-box" class="box"></div>
+
+    <p class="foot">
+      Esta página não armazena senhas, tokens nem dados pessoais. Ela apenas repassa o retorno de login para <code>127.0.0.1</code> no seu próprio PC.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const DEFAULT_PORT = 8765;
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      const state = params.get("state") || "";
+      const error = params.get("error");
+      const errorDesc = params.get("error_description") || "";
+
+      const badge = document.getElementById("badge");
+      const titulo = document.getElementById("titulo");
+      const msg = document.getElementById("msg");
+      const acoes = document.getElementById("acoes");
+      const btnAbrir = document.getElementById("btn-abrir");
+      const btnCopiar = document.getElementById("btn-copiar");
+      const codigoBox = document.getElementById("codigo-box");
+
+      function extrairPorta(st) {
+        const m = /^(?:ml|bling)\.(\d{4,5})\.[A-Za-z0-9_-]{8,}$/.exec(st);
+        if (!m) return DEFAULT_PORT;
+        const p = Number(m[1]);
+        return p >= 1024 && p <= 65535 ? p : DEFAULT_PORT;
+      }
+
+      if (!code && !error) {
+        badge.textContent = "Pronto para uso";
+        titulo.textContent = "Página de retorno OAuth ativa";
+        msg.textContent = "Nenhum código de autorização foi recebido nesta abertura. Para conectar sua conta do Mercado Livre ou Bling, inicie o login pelo AUXILIAR MARKETPLACE no seu computador.";
+        return;
+      }
+
+      const port = extrairPorta(state);
+      const destinoParams = new URLSearchParams();
+      if (code) destinoParams.set("code", code);
+      if (state) destinoParams.set("state", state);
+      if (error) destinoParams.set("error", error);
+      if (errorDesc) destinoParams.set("error_description", errorDesc);
+
+      const destino = "http://127.0.0.1:" + port + "/oauth/callback?" + destinoParams.toString();
+      btnAbrir.setAttribute("href", destino);
+
+      if (error) {
+        badge.className = "badge err";
+        badge.textContent = "Autorização recusada ou com erro";
+        titulo.textContent = "Não foi possível concluir o login";
+        msg.textContent = "Retorno recebido: " + error + (errorDesc ? " — " + errorDesc : "") + ". Tentando avisar o aplicativo local…";
+      } else {
+        badge.textContent = "Autorização recebida";
+        titulo.textContent = "Enviando para o seu computador…";
+        msg.textContent = "Se o aplicativo local estiver aberto na porta " + port + ", você será redirecionado automaticamente.";
+      }
+
+      // Remove os parâmetros sensíveis da barra de endereço se o usuário continuar na página
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      // Redireciona imediatamente (importante porque o code do Bling expira em 30s)
+      window.location.replace(destino);
+
+      // Fallback caso o navegador ou o app local não responda imediatamente
+      setTimeout(function () {
+        acoes.classList.remove("hidden");
+        if (code) {
+          badge.className = "badge warn";
+          badge.textContent = "Ação necessária";
+          titulo.textContent = "O aplicativo local não abriu automaticamente";
+          msg.textContent = "Verifique se o AUXILIAR MARKETPLACE está rodando no seu PC (porta " + port + ") e clique em 'Abrir no aplicativo local', ou copie o código abaixo rapidamente:";
+          codigoBox.textContent = code;
+          codigoBox.style.display = "block";
+          btnCopiar.classList.remove("hidden");
+          btnCopiar.addEventListener("click", function () {
+            navigator.clipboard.writeText(code).then(function () {
+              btnCopiar.textContent = "Copiado!";
+            });
+          });
+        }
+      }, 1500);
+    })();
+  </script>
+</body>
+</html>
